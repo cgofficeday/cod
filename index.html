@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CG office day count</title>
+<meta name="claude:search" content="An unofficial personal office attendance calculator for CG hybrid work. Tap dates to mark leave, holidays, BTO exemption, office visits and international travel, then see the required office days, the full formula and suggested dates. A minimalist monthly calendar, also known as a WFO or RTO day counter.">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f6fa;--card:#fff;--ink:#10243e;--mute:#5d6f87;--line:#dde5ef;--blue:#0067b1;--L:#e8890c;--H:#c2417a;--E:#7457c8;--O:#0a8a6a;--T:#0f7f9c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1524;--card:#14203356;--ink:#e8eef7;--mute:#93a5bd;--line:#263650;--blue:#3ba6ea;--L:#f2a33c;--H:#e66aa0;--E:#a18ae8;--O:#2fbf96;--T:#2aa9c4}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1524;--card:#14203356;--ink:#e8eef7;--mute:#93a5bd;--line:#263650;--blue:#3ba6ea;--L:#f2a33c;--H:#e66aa0;--E:#a18ae8;--O:#2fbf96;--T:#2aa9c4}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Schibsted Grotesk',system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px 40px;display:grid;gap:16px}
+@media(min-width:760px){main{grid-template-columns:1.15fr 1fr;align-items:start}header{grid-column:1/-1}}
+h1{font-size:22px;margin:0;letter-spacing:-.02em}header p{margin:2px 0 0;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;transition:background .18s,color .18s,transform .12s}
+button:active{transform:scale(.95)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.modes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
+.modes button{font-weight:500;font-size:13px;padding:10px 2px;border-bottom:3px solid var(--c)}
+.modes button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between}.nav b{font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.grid span{text-align:center;color:var(--mute);font-size:12px}
+.d{aspect-ratio:1;padding:0;border-color:transparent;position:relative}
+.d.w{color:var(--mute);opacity:.45;cursor:default}
+.d.today{border-color:var(--ink)}
+.d.m{background:var(--c);color:#fff;font-weight:700}
+.d.s{border:2px dashed var(--O);color:var(--O);font-weight:700}
+.hint{color:var(--mute);font-size:13px;margin:10px 0 0}
+.big{font-size:76px;font-weight:800;line-height:1;color:var(--blue);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;background:var(--O);transition:width .35s ease}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:6px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;white-space:nowrap}
+tr.t td{font-weight:700}
+h2{font-size:15px;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1px dashed var(--O);color:var(--O);border-radius:9px;padding:4px 9px;font-weight:500}
+.pref button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+summary{cursor:pointer;font-weight:500;margin-top:16px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+select,input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px}input{width:76px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>CG office day count</h1><p>Pick a type, then tap or swipe across dates. Unofficial personal project.</p></header>
+<section>
+  <div class="modes" id="modes"></div>
+  <div class="nav"><button id="prev" aria-label="Previous month">‹</button><b id="title"></b><button id="next" aria-label="Next month">›</button></div>
+  <div class="grid" id="grid"></div>
+  <p class="hint">Tap a marked date again to clear it. Dashed dates are suggestions.</p>
+  <div class="act"><button id="accept">Mark suggestions as office</button><button id="clear">Clear month</button></div>
+</section>
+<section>
+  <div class="chips pref" id="grade" style="margin-bottom:14px"></div>
+  <div class="act" id="custom" style="display:none;margin:0 0 14px"><label>Office %<input id="cpct" type="number" min="0" max="100"></label><label>Days a week<input id="cwk" type="number" min="0" max="5"></label></div>
+  <div class="big" id="need"></div>
+  <div id="status" aria-live="polite"></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="act" style="margin:10px 0 0"><button id="card">📸 Share my month</button><button id="share">🔗 Share app</button></div>
+  <p class="hint" id="msg" aria-live="polite"></p>
+  <h2>How it’s calculated</h2>
+  <table id="calc"></table>
+  <p class="hint" id="note"></p>
+  <h2>Weekly minimum</h2>
+  <table id="weeks"></table>
+  <h2>Suggested dates</h2>
+  <div class="chips" id="sug"></div>
+  <h2>Preferred days</h2>
+  <div class="chips pref" id="pref"></div>
+  <div class="act"><button id="copy">Copy dates</button></div>
+  <p class="hint">Only approved BTO exemptions count. A full-month exemption must cover all working days. Travel means international travel on a weekday. In short weeks, the minimum drops to the days you can attend (assumption). The effect of a missed week on monthly compliance isn’t specified. Check the official policy.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const MODES={L:'Leave',H:'Holiday',E:'BTO',O:'Office',T:'Travel'},WD=['Mon','Tue','Wed','Thu','Fri'];
+let S={marks:{},pref:[1,2,3],grade:'AD'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('officeDays'))||{})}catch(e){}
+const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+let view=new Date(now.getFullYear(),now.getMonth(),1),mode='L',days=[],sugg=[];
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const fmt=d=>d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const save=()=>{try{localStorage.setItem('officeDays',JSON.stringify(S))}catch(e){}};
+const week=d=>Math.floor((d.getDate()+(new Date(d.getFullYear(),d.getMonth(),1).getDay()+6)%7-1)/7);
+
+function build(){
+  const g=$('grid');g.innerHTML=['Mo','Tu','We','Th','Fr','Sa','Su'].map(x=>'<span>'+x+'</span>').join('');
+  $('title').textContent=view.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  for(let i=(view.getDay()+6)%7;i--;)g.append(document.createElement('i'));
+  days=[];
+  const last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  for(let n=1;n<=last;n++){
+    const d=new Date(view.getFullYear(),view.getMonth(),n),b=document.createElement('button');
+    b.textContent=n;b.dataset.k=key(d);
+    const off=d.getDay()%6==0;b.disabled=off;
+    b.onclick=e=>{if(e.detail===0)set(b.dataset.k,S.marks[b.dataset.k]==mode?null:mode)};
+    g.append(b);days.push({d,b,off,k:key(d)});
+  }
+  render();
+}
+function set(k,v){v?S.marks[k]=v:delete S.marks[k];save();render()}
+
+const GRADES={AD:{name:'Grades A–D',pct:60,wk:3,cap:12},EF:{name:'Grades E–F',pct:80,wk:4},CU:{name:'Custom'}};
+['cpct','cwk'].forEach(id=>{$(id).value=S[id]??(id=='cpct'?60:3);$(id).onchange=e=>{S[id]=Math.min(id=='cpct'?100:5,Math.max(0,+e.target.value||0));e.target.value=S[id];save();render()}});
+const LIST={0:20,1:20,2:22,6:23,7:21,8:22};
+function render(){
+  const G=S.grade=='CU'?{pct:S.cpct??60,wk:S.cwk??3}:GRADES[S.grade]||GRADES.AD;
+  $('custom').style.display=S.grade=='CU'?'flex':'none';
+  const work=days.filter(x=>!x.off),n={L:0,H:0,E:0,O:0,T:0},weeks={};
+  work.forEach(x=>{
+    const m=S.marks[x.k];if(m)n[m]++;
+    const w=weeks[week(x.d)]||(weeks[week(x.d)]={first:x.d,avail:0,have:0,sug:0});
+    if(!['L','H','E'].includes(m))w.avail++;
+    if(m=='O'||m=='T')w.have++;
+  });
+  const W=Object.values(weeks);W.forEach(w=>w.min=Math.min(G.wk,w.avail));
+  const base=work.length-n.L-n.H-n.E,raw=base*G.pct/100;
+  const up=Math.max(0,Math.ceil(raw-1e-9)),req=Math.min(up,G.cap||up),done=n.O+n.T,left=Math.max(0,req-done);
+
+  const pool=work.filter(x=>!S.marks[x.k]&&x.d>=today);
+  const low=x=>{const w=weeks[week(x.d)];return w.have+w.sug<w.min};
+  sugg=[];
+  while(pool.length&&(sugg.length<left||(!G.cap&&pool.some(low)))){
+    const score=x=>{const w=weeks[week(x.d)];return(low(x)?0:1000)+(w.have+w.sug)*10+(S.pref.includes(x.d.getDay())?0:25)+x.d.getDate()/100};
+    pool.sort((a,b)=>score(a)-score(b));
+    const x=pool.shift();sugg.push(x);weeks[week(x.d)].sug++;
+  }
+  sugg.sort((a,b)=>a.d-b.d);
+
+  days.forEach(x=>{
+    const m=x.off?null:S.marks[x.k];
+    x.b.className='d'+(x.off?' w':'')+(+x.d==+today?' today':'')+(m?' m':sugg.includes(x)?' s':'');
+    x.b.style.setProperty('--c',m?'var(--'+m+')':'transparent');
+    x.b.setAttribute('aria-label',fmt(x.d)+(m?', '+MODES[m]:sugg.includes(x)?', suggested':''));
+  });
+  $('need').textContent=req;
+  $('status').textContent='office days needed this month. '+done+' marked, '+left+' to go.';
+  cheer(req>0&&done>=req);
+  $('fill').style.width=(req?Math.min(100,done/req*100):100)+'%';
+  const row=(a,b,c)=>'<tr'+(c?' class="t"':'')+'><td>'+a+'</td><td>'+b+'</td></tr>';
+  $('calc').innerHTML=row('Weekdays (Mon–Fri)',work.length)+row('Leave','− '+n.L)+row('Regional holidays','− '+n.H)
+    +row('Approved BTO exemption','− '+n.E)+row('Working days',base,1)+row(base+' × '+G.pct+'%',+raw.toFixed(2))
+    +row('Rounded up',up)+(G.cap?row('Monthly cap',G.cap):'')+row('Required',req,1)+row('Office days marked','− '+n.O)+row('International travel','− '+n.T)+row('Still to go',left,1);
+  const notes=[],listed=view.getFullYear()==2026?LIST[view.getMonth()]:undefined;
+  if(listed!==undefined)notes.push('Company list for this month: '+listed+' working days. Your calendar after holidays: '+(work.length-n.H)+'.'+(listed!=work.length-n.H?' Check your holidays.':''));
+  if(sugg.length>left)notes.push('Weekly minimums add '+(sugg.length-left)+' day(s) beyond the monthly target.');
+  if(left>sugg.length)notes.push((left-sugg.length)+' day(s) can’t fit in the remaining dates.');
+  $('note').textContent=notes.join(' ');
+  $('weeks').innerHTML=W.map(w=>row('From '+fmt(w.first),w.have+' marked, '+w.sug+' suggested, min '+w.min+(w.have+w.sug<w.min&&!(G.cap&&done+sugg.length>=req)?' (short)':''))).join('');
+  $('sug').innerHTML=sugg.map(x=>'<span>'+fmt(x.d)+'</span>').join('')||'Nothing left to schedule.';
+}
+
+$('grade').innerHTML=Object.entries(GRADES).map(([k,v])=>'<button data-g="'+k+'" aria-pressed="'+(k==S.grade)+'">'+v.name+(k=='CU'?'':', '+v.pct+'%')+'</button>').join('');
+$('grade').onclick=e=>{const g=e.target.dataset.g;if(!g)return;S.grade=g;[...$('grade').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==g));save();render()};
+$('modes').innerHTML=Object.entries(MODES).map(([k,v])=>'<button data-m="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+(k==mode)+'">'+v+'</button>').join('');
+$('modes').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mode=m;[...$('modes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m))};
+$('pref').innerHTML=WD.map((w,i)=>'<button data-i="'+(i+1)+'" aria-pressed="'+S.pref.includes(i+1)+'">'+w+'</button>').join('');
+$('pref').onclick=e=>{const i=+e.target.dataset.i;if(!i)return;const on=!S.pref.includes(i);S.pref=on?[...S.pref,i]:S.pref.filter(x=>x!=i);e.target.setAttribute('aria-pressed',on);save();render()};
+
+let drag=null;
+const cell=e=>{const b=document.elementFromPoint(e.clientX,e.clientY);return b&&b.dataset.k&&!b.disabled?b.dataset.k:null};
+$('grid').addEventListener('pointerdown',e=>{const k=cell(e);if(k)drag={k,v:S.marks[k]==mode?null:mode,moved:false}});
+addEventListener('pointermove',e=>{if(!drag)return;const k=cell(e);if(k&&k!=drag.k){if(!drag.moved)set(drag.k,drag.v);drag.moved=true;drag.k=k;set(k,drag.v)}});
+addEventListener('pointerup',e=>{if(drag&&!drag.moved&&cell(e)==drag.k)set(drag.k,drag.v);drag=null});
+addEventListener('pointercancel',()=>drag=null);
+
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);build()};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);build()};
+$('accept').onclick=()=>{sugg.forEach(x=>S.marks[x.k]='O');save();render()};
+$('clear').onclick=()=>{days.forEach(x=>delete S.marks[x.k]);save();render()};
+$('copy').onclick=e=>{const b=e.target,say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Copy dates',1500)};
+  try{navigator.clipboard.writeText(sugg.map(x=>fmt(x.d)).join('\n')).then(()=>say('Copied'),()=>say('Copy blocked'))}catch(_){say('Copy blocked')}};
+let was='';
+function cheer(ok){
+  const m=view.getTime();
+  if(ok&&was===m+':false'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let i=0;i<28;i++){
+    const s=document.createElement('span');s.textContent=['🎉','✨','🏆'][i%3];
+    s.style.cssText='position:fixed;top:-30px;pointer-events:none;z-index:20;font-size:22px;left:'+Math.random()*95+'vw';
+    document.body.append(s);
+    s.animate([{transform:'none'},{transform:'translateY(105vh) rotate(360deg)'}],{duration:1400+Math.random()*1200,easing:'ease-in'}).onfinish=()=>s.remove();
+  }
+  was=m+':'+ok;
+}
+const link=/claude/.test(location.hostname)||location.protocol=='file:'?'':location.href.split('#')[0];
+const say=t=>$('msg').textContent=t;
+$('share').onclick=async()=>{
+  const text='I stopped counting office days by hand 😅';
+  if(!link)return say('Open the hosted copy to share its link.');
+  try{if(navigator.share)await navigator.share({title:'Office day count',text,url:link});else{await navigator.clipboard.writeText(text+' '+link);say('Link copied')}}catch(e){if(e.name!='AbortError')say('Sharing is blocked here.')}
+};
+$('card').onclick=()=>{
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
+  const text=(t,y,size,color)=>{g.fillStyle=color;g.font='800 '+size+'px system-ui,sans-serif';g.textAlign='center';g.fillText(t,540,y)};
+  const need=+$('need').textContent,done=days.filter(x=>['O','T'].includes(S.marks[x.k])).length;
+  g.fillStyle='#10243e';g.fillRect(0,0,1080,1350);
+  text($('title').textContent,130,56,'#93a5bd');
+  text(done+' / '+need,390,220,'#fff');
+  text(done>=need?'Target smashed 🏆':(need-done)+' office days to go',490,52,'#3ba6ea');
+  const off=(view.getDay()+6)%7;
+  days.forEach((x,i)=>{const p=i+off;g.beginPath();g.arc(180+p%7*120,620+Math.floor(p/7)*110,38,0,7);g.fillStyle=['O','T'].includes(S.marks[x.k])?'#2fbf96':x.off?'#182d4b':'#2b4266';g.fill()});
+  text('What’s your score?',1270,48,'#fff');
+  c.toBlob(async b=>{
+    const file=new File([b],'my-office-month.png',{type:'image/png'});
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],text:'My office month. '+link});
+      else if(link||location.protocol=='file:'){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=file.name;a.click();say('Image saved')}
+      else say('Open the hosted copy to save the image.');
+    }catch(e){if(e.name!='AbortError')say('Sharing is blocked here.')}
+  });
+};
+build();
+</script>
+</body>
+</html>
